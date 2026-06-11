@@ -1,0 +1,132 @@
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto:2
+    container_name: smart-home-mosquitto
+    restart: unless-stopped
+    ports:
+      - "${MQTT_HOST_PORT:-1884}:1883"
+      - "${MQTT_WS_HOST_PORT:-9001}:9001"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+
+  grafana:
+    build:
+      context: ./grafana
+    container_name: smart-home-grafana
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+    ports:
+      - "${GRAFANA_HOST_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: ""
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  bash-r1:
+    build:
+      context: ./bash-sensor
+    container_name: bash-r1
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+    environment:
+      MQTT_HOST: mqtt-broker
+      MQTT_PORT: 1883
+      TOPIC: bash/r1
+      SENSOR_NAME: bash-r1
+      INTERVAL_SECONDS: 1
+      MIN_VALUE: 15
+      MAX_VALUE: 30
+
+  bash-r2:
+    build:
+      context: ./bash-sensor
+    container_name: bash-r2
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+    environment:
+      MQTT_HOST: mqtt-broker
+      MQTT_PORT: 1883
+      TOPIC: bash/r2
+      SENSOR_NAME: bash-r2
+      INTERVAL_SECONDS: 1
+      MIN_VALUE: 35
+      MAX_VALUE: 80
+
+  bash-r3:
+    build:
+      context: ./bash-sensor
+    container_name: bash-r3
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+    environment:
+      MQTT_HOST: mqtt-broker
+      MQTT_PORT: 1883
+      TOPIC: bash/r3
+      SENSOR_NAME: bash-r3
+      INTERVAL_SECONDS: 1
+      MIN_VALUE: 0
+      MAX_VALUE: 100
+
+  java-r1:
+    build:
+      context: ./java-sensor
+    container_name: java-r1
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+    environment:
+      MQTT_BROKER: tcp://mqtt-broker:1883
+      PUB_TOPIC: java/r1
+      SUB_TOPIC: "java/#"
+      SENSOR_NAME: java-r1
+      INTERVAL_MS: 2000
+      MIN_VALUE: 18
+      MAX_VALUE: 28
+
+  java-r2:
+    build:
+      context: ./java-sensor
+    container_name: java-r2
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+    environment:
+      MQTT_BROKER: tcp://mqtt-broker:1883
+      PUB_TOPIC: java/r2
+      SUB_TOPIC: "java/#"
+      SENSOR_NAME: java-r2
+      INTERVAL_MS: 2000
+      MIN_VALUE: 40
+      MAX_VALUE: 90
+
+  java-r3:
+    build:
+      context: ./java-sensor
+    container_name: java-r3
+    restart: unless-stopped
+    depends_on:
+      - mqtt-broker
+    environment:
+      MQTT_BROKER: tcp://mqtt-broker:1883
+      PUB_TOPIC: java/r3
+      SUB_TOPIC: "java/#"
+      SENSOR_NAME: java-r3
+      INTERVAL_MS: 2000
+      MIN_VALUE: 5
+      MAX_VALUE: 60
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  grafana_data:
