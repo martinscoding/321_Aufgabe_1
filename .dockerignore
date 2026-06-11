@@ -1,0 +1,7 @@
+.git/
+.env
+**/target/
+**/*.class
+.idea/
+.vscode/
+docs/test-results.md
